@@ -2,17 +2,22 @@
    AEGIS engine — wave-based defense loop.
    Depends on data.js (CONTROLS, ATTACKS).
    No external libs; no storage APIs.
+
+   Pacing tuned for LEARNING, not twitch reflexes:
+   threats arrive slowly and linger, so there is time to read
+   each teaching card. The clock also fully pauses while a
+   teaching card is open.
    ============================================================ */
 (function () {
   "use strict";
 
-  // ---- tunables ---------------------------------------------------------
+  // ---- tunables (learning-friendly pacing) ------------------------------
   const CFG = {
     maxHP: 100,
-    baseEnergy: 5,
+    baseEnergy: 6,
     energyPerWave: 1,      // extra energy granted as waves rise
-    spawnEveryMs: 3400,    // gap between threat spawns (scales down)
-    threatLifeMs: 12000,   // time before an unhandled threat lands (scales down)
+    spawnEveryMs: 9000,    // gap between threat spawns (was 3400 — much slower)
+    threatLifeMs: 30000,   // time before an unhandled threat lands (was 12000)
     threatsPerWave: 5,     // resolved+missed threats to clear a wave
     reducedMotion: window.matchMedia("(prefers-reduced-motion:reduce)").matches,
   };
@@ -51,7 +56,7 @@
     while (el.log.children.length > 40) el.log.lastChild.remove();
   }
 
-  function toast(html, ms = 2200) {
+  function toast(html, ms = 2600) {
     el.toast.innerHTML = html;
     el.toast.classList.add("show");
     clearTimeout(toast._t);
@@ -95,7 +100,8 @@
     if (S.spawnedThisWave >= CFG.threatsPerWave) return;
     const choices = pool();
     const a = choices[Math.floor(Math.random() * choices.length)];
-    const life = Math.max(6500, CFG.threatLifeMs - (S.wave - 1) * 900);
+    // threats linger a long time; only mild speed-up per wave, with a high floor
+    const life = Math.max(18000, CFG.threatLifeMs - (S.wave - 1) * 1500);
     const t = {
       uid: ++S.idc, aid: a.id, born: performance.now(), life,
     };
@@ -227,7 +233,7 @@
     // Show the control's own teaching plus the attack's lesson, so both sides land.
     $("teach-body").innerHTML = `${c.teach}<br><br><span style="color:var(--ink-dim)">In context:</span> ${a.lesson}`;
     openOverlay(el.teach);
-    // pause the clock while reading
+    // pause the clock while reading — take all the time you need
     pauseClock(true);
   }
 
@@ -261,8 +267,8 @@
   function tick(now) {
     if (!S.running) return;
     if (!S.paused) {
-      // spawn cadence scales slightly with wave
-      const gap = Math.max(1800, CFG.spawnEveryMs - (S.wave - 1) * 250);
+      // spawn cadence scales only slightly with wave, with a high floor
+      const gap = Math.max(6000, CFG.spawnEveryMs - (S.wave - 1) * 400);
       if (now - lastSpawn > gap) { spawnThreat(); lastSpawn = now; }
       // check for landed threats
       for (const t of [...S.active]) {
@@ -313,7 +319,7 @@
     el.log.innerHTML = "";
     closeOverlay(el.briefing); closeOverlay(el.over); closeOverlay(el.teach);
     renderHUD(); renderDeck();
-    log(`> shift started. defending AI deployment. good luck.`, null);
+    log(`> shift started. defending AI deployment. take your time.`, null);
     lastSpawn = performance.now() - CFG.spawnEveryMs - 100; // guarantee first tick spawns
     cancelAnimationFrame(S.tickTimer);
     S.tickTimer = requestAnimationFrame(tick);
