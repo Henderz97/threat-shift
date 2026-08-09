@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AEGIS — AI Security Defense Console</title>
+<style>
+  /* ============================================================
+     AEGIS — a SOC-console defense game for AI security
+     Aesthetic: incident-response terminal. Phosphor + amber on
+     near-black, monospace, faint scanlines. The boldness is spent
+     on the threat feed and the card interactions; everything else
+     stays disciplined and quiet.
+     ============================================================ */
+  :root{
+    --bg:#0a0e0d; --panel:#0f1513; --panel-2:#121a17;
+    --line:#1e2a26; --line-2:#26332e;
+    --phos:#4ee39a;         /* primary phosphor green */
+    --phos-dim:#2c7d57;
+    --amber:#e8b04b;        /* warnings / energy */
+    --red:#e5544b;          /* threat / damage */
+    --ice:#6fb2e8;          /* protocol/identity accents */
+    --ink:#c7d4cf;          /* body text */
+    --ink-dim:#7d8f89;
+    --ok:#4ee39a;
+    --font:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    background:var(--bg); color:var(--ink); font-family:var(--font);
+    font-size:14px; line-height:1.5; overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  /* faint scanline + vignette texture, kept very subtle */
+  body::before{
+    content:""; position:fixed; inset:0; pointer-events:none; z-index:9;
+    background:repeating-linear-gradient(0deg,rgba(0,0,0,0) 0 2px,rgba(0,0,0,.14) 2px 3px);
+    mix-blend-mode:multiply; opacity:.5;
+  }
+  body::after{
+    content:""; position:fixed; inset:0; pointer-events:none; z-index:8;
+    background:radial-gradient(120% 90% at 50% 0%,rgba(0,0,0,0) 55%,rgba(0,0,0,.55) 100%);
+  }
+  @media (prefers-reduced-motion:reduce){ *{animation:none!important;transition:none!important} }
+
+  .wrap{height:100%;display:flex;flex-direction:column;max-width:1200px;margin:0 auto;position:relative;z-index:1}
+
+  /* ---- header / HUD ---- */
+  header{
+    display:flex;align-items:center;gap:18px;padding:12px 20px;
+    border-bottom:1px solid var(--line);
+  }
+  .brand{display:flex;align-items:baseline;gap:10px}
+  .brand b{color:var(--phos);letter-spacing:3px;font-weight:600;font-size:18px;
+    text-shadow:0 0 12px rgba(78,227,154,.35)}
+  .brand span{color:var(--ink-dim);font-size:11px;letter-spacing:1px}
+  .hud{margin-left:auto;display:flex;gap:22px;align-items:center}
+  .stat{display:flex;flex-direction:column;line-height:1.15}
+  .stat .k{font-size:10px;color:var(--ink-dim);letter-spacing:1px;text-transform:uppercase}
+  .stat .v{font-size:16px;color:var(--ink);font-variant-numeric:tabular-nums}
+  .stat .v.energy{color:var(--amber)} .stat .v.score{color:var(--phos)}
+  .stat .v.wave{color:var(--ice)}
+
+  /* integrity bar */
+  .integrity{min-width:180px}
+  .bar{height:9px;background:#1a1210;border:1px solid var(--line-2);border-radius:2px;overflow:hidden;margin-top:3px}
+  .bar > i{display:block;height:100%;background:linear-gradient(90deg,var(--red),var(--amber),var(--phos));
+    transition:width .35s ease}
+
+  /* ---- main grid ---- */
+  main{flex:1;display:grid;grid-template-columns:1fr 340px;min-height:0}
+  @media (max-width:880px){ main{grid-template-columns:1fr} .side{display:none} }
+
+  /* threat feed (left) */
+  .feed{padding:14px 20px;overflow:hidden;display:flex;flex-direction:column;min-height:0}
+  .feed h2,.side h2{font-size:11px;letter-spacing:2px;color:var(--ink-dim);
+    text-transform:uppercase;margin:0 0 10px;font-weight:600;display:flex;gap:8px;align-items:center}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--red);
+    box-shadow:0 0 8px var(--red);animation:pulse 1.4s infinite}
+  @keyframes pulse{50%{opacity:.35}}
+
+  .threats{flex:1;display:flex;flex-direction:column;gap:10px;overflow-y:auto;padding-right:4px}
+  .threats::-webkit-scrollbar{width:6px}
+  .threats::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:3px}
+
+  .threat{
+    border:1px solid var(--line-2);background:var(--panel);border-left:3px solid var(--red);
+    padding:11px 13px;border-radius:3px;position:relative;
+    animation:slidein .4s ease both;
+  }
+  .threat.tier2{border-left-color:var(--amber)}
+  .threat.tier3{border-left-color:var(--ice)}
+  @keyframes slidein{from{opacity:0;transform:translateX(-14px)}}
+  .threat.dying{animation:die .45s ease forwards}
+  @keyframes die{to{opacity:0;transform:scale(.94) translateX(10px);filter:blur(1px)}}
+  .threat .tname{color:var(--ink);font-weight:600;font-size:13.5px;display:flex;align-items:center;gap:8px}
+  .threat .tdmg{margin-left:auto;color:var(--red);font-size:12px;font-variant-numeric:tabular-nums}
+  .threat .tvec{color:var(--ink-dim);font-size:12px;margin-top:5px;line-height:1.45}
+  .threat .ttimer{height:3px;background:#1a1210;border-radius:2px;margin-top:9px;overflow:hidden}
+  .threat .ttimer > i{display:block;height:100%;background:var(--red);width:100%;
+    transform-origin:left;transition:transform linear}
+  .threat.armed{box-shadow:0 0 0 1px var(--phos-dim),0 0 18px rgba(78,227,154,.12)}
+  .threat.armed .tname::before{content:"▸ ";color:var(--phos)}
+
+  /* side: deck + log */
+  .side{border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+  .deck{padding:14px 16px;border-bottom:1px solid var(--line);overflow-y:auto;flex:1}
+  .deck::-webkit-scrollbar{width:6px}.deck::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:3px}
+  .card{
+    border:1px solid var(--line-2);background:linear-gradient(180deg,var(--panel-2),var(--panel));
+    border-radius:4px;padding:9px 11px;margin-bottom:8px;cursor:pointer;
+    transition:transform .12s ease,border-color .12s ease,box-shadow .12s ease;position:relative;
+  }
+  .card:hover{transform:translateY(-2px);border-color:var(--phos-dim);
+    box-shadow:0 4px 18px rgba(0,0,0,.4),0 0 0 1px var(--phos-dim)}
+  .card:active{transform:translateY(0)}
+  .card.locked{opacity:.32;cursor:not-allowed;filter:grayscale(.6)}
+  .card.locked:hover{transform:none;box-shadow:none;border-color:var(--line-2)}
+  .card.unaffordable{opacity:.5;cursor:not-allowed}
+  .card .cname{font-size:12.5px;color:var(--phos);font-weight:600;display:flex;align-items:center;gap:6px}
+  .card .ccost{margin-left:auto;color:var(--amber);font-size:11px}
+  .card .cblurb{font-size:11px;color:var(--ink-dim);margin-top:4px;line-height:1.4}
+  .card .ctier{position:absolute;top:8px;right:10px}
+
+  .log{height:150px;padding:12px 16px;overflow-y:auto;font-size:11.5px;line-height:1.55}
+  .log::-webkit-scrollbar{width:6px}.log::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:3px}
+  .log h2{margin-bottom:6px}
+  .lline{color:var(--ink-dim);margin-bottom:2px;animation:fade .3s ease both}
+  @keyframes fade{from{opacity:0}}
+  .lline .ok{color:var(--ok)} .lline .bad{color:var(--red)}
+  .lline .warn{color:var(--amber)} .lline .info{color:var(--ice)}
+  .lline .combo{color:var(--phos);font-weight:600}
+
+  /* ---- footer controls ---- */
+  footer{border-top:1px solid var(--line);padding:10px 20px;display:flex;align-items:center;gap:14px}
+  .hint{color:var(--ink-dim);font-size:11.5px;flex:1;line-height:1.4}
+  .hint b{color:var(--ink)}
+  button.btn{
+    font-family:var(--font);font-size:12px;letter-spacing:1px;text-transform:uppercase;
+    background:transparent;color:var(--phos);border:1px solid var(--phos-dim);
+    padding:8px 16px;border-radius:3px;cursor:pointer;transition:all .15s ease;
+  }
+  button.btn:hover{background:rgba(78,227,154,.08);box-shadow:0 0 14px rgba(78,227,154,.2)}
+  button.btn.warn{color:var(--amber);border-color:#6a4d1f}
+  button.btn.warn:hover{background:rgba(232,176,75,.08)}
+
+  /* ---- overlays (briefing / teach / gameover) ---- */
+  .overlay{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;
+    background:rgba(6,9,8,.82);backdrop-filter:blur(3px);padding:24px}
+  .overlay.show{display:flex;animation:fade .25s ease}
+  .modal{max-width:560px;width:100%;background:var(--panel);border:1px solid var(--line-2);
+    border-radius:6px;padding:26px 28px;box-shadow:0 24px 80px rgba(0,0,0,.6)}
+  .modal h1{margin:0 0 4px;color:var(--phos);letter-spacing:2px;font-size:22px;
+    text-shadow:0 0 16px rgba(78,227,154,.3)}
+  .modal .sub{color:var(--ink-dim);font-size:12px;margin-bottom:18px;letter-spacing:1px}
+  .modal p{color:var(--ink);font-size:13.5px;line-height:1.6}
+  .modal .teachbox{border-left:2px solid var(--phos-dim);padding:2px 0 2px 14px;margin:14px 0;
+    color:var(--ink);font-size:13px;background:linear-gradient(90deg,rgba(78,227,154,.05),transparent)}
+  .modal .teachbox .lbl{color:var(--phos);font-size:10px;letter-spacing:2px;text-transform:uppercase;display:block;margin-bottom:4px}
+  .modal .row{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
+  .modal ul{margin:10px 0 0;padding-left:18px;color:var(--ink-dim);font-size:12.5px;line-height:1.7}
+  .modal ul b{color:var(--ink)}
+  .kbd{display:inline-block;border:1px solid var(--line-2);border-radius:3px;padding:1px 6px;
+    color:var(--ink);font-size:11px;background:var(--panel-2)}
+  .grade{font-size:40px;font-weight:700;letter-spacing:2px}
+  .final-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0}
+  .final-stats div{border:1px solid var(--line-2);border-radius:4px;padding:10px 12px}
+  .final-stats .k{font-size:10px;color:var(--ink-dim);letter-spacing:1px;text-transform:uppercase}
+  .final-stats .v{font-size:20px;color:var(--phos);font-variant-numeric:tabular-nums}
+
+  /* toast (armed control prompt) */
+  .toast{position:fixed;bottom:78px;left:50%;transform:translateX(-50%);z-index:15;
+    background:var(--panel-2);border:1px solid var(--phos-dim);border-radius:4px;
+    padding:9px 16px;color:var(--ink);font-size:12.5px;display:none;
+    box-shadow:0 8px 30px rgba(0,0,0,.5),0 0 0 1px var(--phos-dim)}
+  .toast.show{display:block;animation:fade .2s ease}
+  .toast b{color:var(--phos)}
+  .flash-dmg{animation:flashdmg .4s ease}
+  @keyframes flashdmg{0%,100%{}30%{box-shadow:inset 0 0 60px rgba(229,84,75,.25)}}
+</style>
+</head>
+<body>
+<div class="wrap" id="game">
+  <header>
+    <div class="brand"><b>AEGIS</b><span>AI SECURITY DEFENSE CONSOLE</span></div>
+    <div class="hud">
+      <div class="stat integrity">
+        <span class="k">System Integrity</span>
+        <div class="bar"><i id="hp-bar" style="width:100%"></i></div>
+      </div>
+      <div class="stat"><span class="k">Energy</span><span class="v energy" id="energy">5</span></div>
+      <div class="stat"><span class="k">Wave</span><span class="v wave" id="wave">1</span></div>
+      <div class="stat"><span class="k">Score</span><span class="v score" id="score">0</span></div>
+    </div>
+  </header>
+
+  <main>
+    <section class="feed">
+      <h2><span class="dot"></span> Live Threat Feed</h2>
+      <div class="threats" id="threats"></div>
+    </section>
+    <aside class="side">
+      <div class="deck" id="deck-wrap">
+        <h2>Defense Deck</h2>
+        <div id="deck"></div>
+      </div>
+      <div class="log">
+        <h2>Incident Log</h2>
+        <div id="log"></div>
+      </div>
+    </aside>
+  </main>
+
+  <footer>
+    <div class="hint" id="hint">
+      Click a <b>threat</b> to select it, then click the <b>control</b> that stops it.
+      Pick the <b>best</b> counter for a combo bonus. Threats you ignore hit your integrity.
+    </div>
+    <button class="btn" id="pause-btn">Pause</button>
+    <button class="btn warn" id="help-btn">How to Play</button>
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Briefing / help overlay -->
+<div class="overlay show" id="briefing">
+  <div class="modal">
+    <h1>AEGIS</h1>
+    <div class="sub">SEC-OPS SIMULATION // AI ARCHITECTURE DEFENSE</div>
+    <p>You are the security architect on watch. An AI deployment — models, RAG, agents, MCP tools — is under continuous attack. Each threat in the feed is a real attack class from the field. Stop it by playing the <b>correct control</b> before its timer runs out.</p>
+    <ul>
+      <li><b>Select</b> a threat, then a control — a right match neutralizes it.</li>
+      <li>Every threat has <b>more than one</b> valid control, but one <b>best</b> answer (the most specific / highest-leverage). Best = combo bonus + more score.</li>
+      <li>Controls cost <b>energy</b>, which refills each wave. Spend it well.</li>
+      <li>A missed threat damages <b>system integrity</b>. Hit zero and the deployment is breached.</li>
+      <li>Clear waves to <b>level up</b> and unlock tier-2 and tier-3 controls — as the attacks get nastier.</li>
+      <li>Every resolved threat teaches <b>why</b> that control fits. That's the point.</li>
+    </ul>
+    <div class="row">
+      <button class="btn" id="start-btn">Start Shift</button>
+    </div>
+  </div>
+</div>
+
+<!-- Teach overlay (after resolving) -->
+<div class="overlay" id="teach">
+  <div class="modal">
+    <h1 id="teach-title" style="font-size:19px"></h1>
+    <div class="sub" id="teach-sub"></div>
+    <p id="teach-vector"></p>
+    <div class="teachbox"><span class="lbl" id="teach-lbl">Why this control</span><span id="teach-body"></span></div>
+    <div class="row"><button class="btn" id="teach-close">Continue defending</button></div>
+  </div>
+</div>
+
+<!-- Game over -->
+<div class="overlay" id="over">
+  <div class="modal">
+    <h1 id="over-title">Shift Report</h1>
+    <div class="sub" id="over-sub"></div>
+    <div class="grade" id="over-grade"></div>
+    <div class="final-stats">
+      <div><div class="k">Threats Stopped</div><div class="v" id="fs-stopped">0</div></div>
+      <div><div class="k">Best-Counter Combos</div><div class="v" id="fs-combos">0</div></div>
+      <div><div class="k">Waves Cleared</div><div class="v" id="fs-waves">0</div></div>
+      <div><div class="k">Final Score</div><div class="v" id="fs-score">0</div></div>
+    </div>
+    <p id="over-note" style="font-size:12.5px;color:var(--ink-dim)"></p>
+    <div class="row"><button class="btn" id="over-restart">New Shift</button></div>
+  </div>
+</div>
+
+<script src="game/data.js"></script>
+<script src="game/engine.js"></script>
+</body>
+</html>
