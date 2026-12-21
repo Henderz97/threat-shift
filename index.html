@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AEGIS — AI Security Defense Console</title>
+<title>Threat Shift — AI Security Defense Console</title>
 <style>
   /* ============================================================
-     AEGIS — a SOC-console defense game for AI security
+     Threat Shift — a SOC-console defense game for AI security
      Aesthetic: incident-response terminal. Phosphor + amber on
      near-black, monospace, faint scanlines. The boldness is spent
      on the threat feed and the card interactions; everything else
@@ -178,12 +178,50 @@
   .toast b{color:var(--phos)}
   .flash-dmg{animation:flashdmg .4s ease}
   @keyframes flashdmg{0%,100%{}30%{box-shadow:inset 0 0 60px rgba(229,84,75,.25)}}
+
+  :root{--ink-dim:#a5bcb9;--ink:#e3efee;--panel:#101e24;--panel-2:#162a31;--line:#20373c;--line-2:#335054;--phos:#64f4c4}
+  body{background:#071115}
+  body:before,body:after{display:none}
+  .wrap{height:100dvh}
+  .overlay{padding:14px}
+  #briefing{background:radial-gradient(ellipse at 60% 30%,#13433e66,transparent 65%),linear-gradient(#25444744 1px,transparent 1px),linear-gradient(90deg,#25444744 1px,transparent 1px),#061114;background-size:auto,42px 42px,42px 42px,auto}
+  .modal{max-height:100%;overflow:auto;border-radius:18px;padding:clamp(20px,4vw,40px);max-width:630px;background:linear-gradient(135deg,#152c31,#0b171f)}
+  #briefing h1{font:800 clamp(32px,6vw,66px)/1.1 system-ui;letter-spacing:-.06em;color:white;text-shadow:none}
+  em{color:var(--phos);font-style:normal}
+  .radar{float:right;color:var(--phos);width:21%;margin-left:10px}
+  .modal p,ol{font:16px/1.55 system-ui}
+  ol{clear:both;padding-left:23px;color:var(--ink-dim);font-size:15px}
+  li{padding:9px 0 9px 6px;border-top:1px solid var(--line-2)}
+  li::marker,.modal .sub{color:var(--phos)}
+  li b{color:white}
+  .modal button.btn{background:var(--phos);color:#071115;font-weight:bold;padding:14px 24px;border-radius:7px}
+  .modal button.btn:hover{background:white}
+  .card,.threat{display:block;font:inherit;color:inherit;text-align:left;width:100%;border-radius:9px}
+  .card .cname{padding-right:30px}
+  .card .cblurb{font:13px/1.4 system-ui}
+  .card.locked{opacity:.62}
+  :focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+  @media(max-width:880px){
+    main{grid-template-rows:42% 58%;grid-template-columns:minmax(0,1fr)}
+    .side{display:flex;min-height:0;border-top:1px solid var(--line-2)}
+    .log,.brand span,.hint{display:none}
+    .feed,.deck,footer,header{padding:9px 12px}
+    footer{justify-content:space-between}
+    header{flex-wrap:wrap;gap:6px}
+    .hud{gap:12px}
+    .integrity{min-width:96px}
+    .brand b{font-size:15px}
+    .modal .sub{font-size:10px}
+    .threat{padding:8px}
+  }
+  @media(max-width:550px){.hud{width:100%;justify-content:space-between}.radar{width:18%}}
+  @media(max-height:480px){.brand,.feed h2,.side h2,.log{display:none}main{grid-template-columns:1fr 1fr;grid-template-rows:100%}}
 </style>
 </head>
 <body>
-<div class="wrap" id="game">
+<div class="wrap" id="game" inert>
   <header>
-    <div class="brand"><b>AEGIS</b><span>AI SECURITY DEFENSE CONSOLE</span></div>
+    <div class="brand"><b>Threat Shift</b><span>AI SECURITY DEFENSE CONSOLE</span></div>
     <div class="hud">
       <div class="stat integrity">
         <span class="k">System Integrity</span>
@@ -222,22 +260,24 @@
   </footer>
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status"></div>
 
 <!-- Briefing / help overlay -->
 <div class="overlay show" id="briefing">
   <div class="modal">
-    <h1>AEGIS</h1>
-    <div class="sub">SEC-OPS SIMULATION // AI ARCHITECTURE DEFENSE</div>
-    <p>You are the security architect on watch. An AI deployment — models, RAG, agents, MCP tools — is under continuous attack. Each threat in the feed is a real attack class from the field. Stop it by playing the <b>correct control</b> before its timer runs out.</p>
-    <ul>
-      <li><b>Select</b> a threat, then a control — a right match neutralizes it.</li>
-      <li>Every threat has <b>more than one</b> valid control, but one <b>best</b> answer (the most specific / highest-leverage). Best = combo bonus + more score.</li>
-      <li>Controls cost <b>energy</b>, which refills each wave. Spend it well.</li>
-      <li>A missed threat damages <b>system integrity</b>. Hit zero and the deployment is breached.</li>
-      <li>Clear waves to <b>level up</b> and unlock tier-2 and tier-3 controls — as the attacks get nastier.</li>
-      <li>Every resolved threat teaches <b>why</b> that control fits. That's the point.</li>
-    </ul>
+    <div class="sub">AI SECURITY &nbsp; / &nbsp; DEFENSE SIMULATOR</div>
+    <svg class="radar" viewBox="0 0 120 120" fill="none" stroke="currentColor" aria-hidden="true">
+      <circle cx="60" cy="60" r="55"/><circle cx="60" cy="60" r="36"/><circle cx="60" cy="60" r="17"/>
+      <path d="M0 60h120M60 0v120" opacity=".5"/><path d="M60 60L60 5A55 55 0 0 1 110 37Z" fill="currentColor" opacity=".25"/>
+      <path d="M60 60L110 37" stroke-width="2"/><circle cx="84" cy="40" r="4" fill="currentColor"/><circle cx="35" cy="79" r="4" fill="#ff975a" stroke="none"/>
+    </svg>
+    <h1>Threat <em>Shift</em></h1>
+    <p>Defend an AI system through waves of five threats. Keep its integrity above zero.</p>
+    <ol>
+      <li><b>Select a threat</b> before its timer runs out.</li>
+      <li><b>Play a defense</b> from your deck. The best match earns double points. A wrong choice costs energy and integrity.</li>
+      <li><b>Read the explanation.</b> The clock pauses while you learn. Energy refills each wave and new cards unlock in waves 3 and 6.</li>
+    </ol>
     <div class="row">
       <button class="btn" id="start-btn">Start Shift</button>
     </div>

@@ -1,28 +1,17 @@
-# AEGIS — AI Security Defense Console
+# Threat Shift
 
-A small browser game for learning **AI security architecture** by playing it.
+**[Play Threat Shift](https://henderz97.github.io/aegis/)** · AI security game · 19 scenarios · 16 controls
 
-You're the security architect on watch. An AI deployment — models, RAG, agents, MCP tools — is under continuous attack. Each threat in the feed is a real attack class; you stop it by playing the **correct control** before its timer runs out. Every resolved threat explains *why* that control fits, so playing drills the one thing that matters most: the **attack → control mapping**.
+A document gives an AI assistant instructions to send data outside your network. Which defense would you choose? Take the analyst’s seat and match each incoming threat to a control before time runs out.
 
-> Built from a "Pillars for Secure AI Architecture" course. Every attack and every control in the game is drawn from real material — OWASP LLM Top 10, MITRE ATLAS, and current platform practice.
+Each successful match pauses the clock for a short explanation. The scoring reflects the assumptions of each scenario. Real deployments need multiple layers of defense.
 
-## Play it
-
-**Online:** enable GitHub Pages for this repo (Settings → Pages → deploy from `main`, root) and open the published URL.
-
-**Locally:** it's a static site, but it loads two JS files, so serve it rather than opening the file directly:
-
-```bash
-python3 -m http.server 8000
-# then open http://localhost:8000
-```
-
-No build step, no dependencies, no tracking, no storage.
+Run locally with `python -m http.server 8000` and visit http://localhost:8000. No build or account required.
 
 ## How it works
 
 - **Select a threat**, then play a **control** that stops it.
-- Every threat has more than one valid control, but one **best** answer — the most specific, highest-leverage defense. Best counter = combo bonus + double score.
+- A threat can have multiple valid controls and one **best** answer — the most specific, highest-leverage defense. Best counter = combo bonus + double score.
 - Controls cost **energy**, which refills each wave. You can't stop everything at once, so you triage.
 - A missed threat damages **system integrity**. Hit zero and the deployment is breached.
 - Clear waves to unlock **tier II** and **tier III** controls as the attacks get nastier.
@@ -48,7 +37,7 @@ The game is built around the course's recurring thesis, and rewards you for inte
 | Direct Injection / Jailbreak | Input Guardrail | Bounded by the user's own privilege; first-line catch |
 | Pickle Deserialization RCE | Safetensors Mandate | Format that can't execute on load |
 | Training Data Poisoning | Model Provenance | Permanent — provenance beats post-hoc detection |
-| Backdoored Model | Model Provenance | Testing can't find it; control the supply |
+| Backdoored Model | Model Provenance | Tests can miss it; control the supply |
 | RAG Store Poisoning | DSPM + Pre-Filter | Vet sources before they're indexed |
 | Permission Laundering | DSPM + Pre-Filter | Retrieve in the caller's security context |
 | MCP Tool Poisoning | Pin & Diff Tools | Semantic layer — pin so descriptions can't mutate |
@@ -58,7 +47,7 @@ The game is built around the course's recurring thesis, and rewards you for inte
 | Non-Human Identity Sprawl | Workload Identity (mTLS) | Short-lived attested identity |
 | Denial of Wallet | Tool Revocation | Cut agency; cost is a security metric |
 | Cross-Tenant Cache Leak | Tenant Isolation | Partition caches per tenant |
-| Membership Inference | Differential Privacy | The only provable output-leakage bound |
+| Membership Inference | Differential Privacy | A formal output-leakage bound |
 | Copilot Oversharing | IRM / EXTRACT Gate | Withhold EXTRACT before enabling AI |
 | Agent-to-Agent Worm | MicroVM Sandbox | Isolate execution; contain propagation |
 

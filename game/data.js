@@ -1,5 +1,5 @@
 /*
- * AEGIS — content model
+ * Threat Shift — content model
  * Every attack and control is drawn from the "Pillars for Secure AI Architecture" course.
  * The `counters` array on each attack lists the control ids that correctly defend it.
  * `best` is the single most effective / most-specific control (bonus points).

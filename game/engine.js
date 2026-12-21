@@ -1,5 +1,5 @@
 /* ============================================================
-   AEGIS engine — wave-based defense loop.
+   Threat Shift engine — wave-based defense loop.
    Depends on data.js (CONTROLS, ATTACKS).
    No external libs; no storage APIs.
 
@@ -59,7 +59,9 @@
     toast._t = setTimeout(() => el.toast.classList.remove("show"), ms);
   }
 
+  const initialHint = el.hint.innerHTML;
   function renderHUD() {
+    if (S.selected == null) el.hint.innerHTML = initialHint;
     el.hp.style.width = clamp(S.hp, 0, 100) + "%";
     el.energy.textContent = S.energy;
     el.wave.textContent = S.wave;
@@ -72,7 +74,8 @@
     CONTROLS.forEach((c) => {
       const locked = c.tier > S.tier;
       const poor = !locked && c.cost > S.energy;
-      const card = document.createElement("div");
+      const card = document.createElement("button");
+      card.disabled = locked;
       card.className = "card" + (locked ? " locked" : poor ? " unaffordable" : "");
       card.dataset.id = c.id;
       card.innerHTML =
@@ -100,7 +103,7 @@
   }
 
   function renderThreat(t, a) {
-    const node = document.createElement("div");
+    const node = document.createElement("button");
     node.className = "threat tier" + a.tier;
     node.dataset.uid = t.uid;
     node.innerHTML =
@@ -137,6 +140,7 @@
   }
 
   function selectThreat(uid) {
+    if (!S.running || S.paused) return;
     S.selected = uid;
     [...el.threats.children].forEach((n) =>
       n.classList.toggle("armed", n.dataset.uid == uid));
@@ -149,6 +153,7 @@
   }
 
   function playControl(cid) {
+    if (!S.running || S.paused) return;
     const c = control(cid);
     if (!c || c.tier > S.tier) return;
     if (S.selected == null) { toast(`Select a <b>threat</b> first, then play <b>${c.name}</b>.`); return; }
@@ -206,8 +211,8 @@
     S.active = S.active.filter((x) => x.uid !== t.uid);
     if (S.selected === t.uid) S.selected = null;
     renderHUD();
+    if (S.hp <= 0) return endGame(false);
     resolveOne();
-    if (S.hp <= 0) endGame(false);
   }
 
   function resolveOne() {
@@ -254,14 +259,15 @@
       S.clock += dt;
       const gap = Math.max(6000, CFG.spawnEveryMs - (S.wave - 1) * 400);
       if (S.clock - S.lastSpawn >= gap) { spawnThreat(); S.lastSpawn = S.clock; }
-      for (const t of [...S.active]) { if (remaining(t) <= 0) threatLands(t); }
+      for (const t of [...S.active]) { if (!S.running) break; if (remaining(t) <= 0) threatLands(t); else if (CFG.reducedMotion) freezeBar(t); }
     }
-    S.tickTimer = requestAnimationFrame(tick);
+    if (S.running) S.tickTimer = requestAnimationFrame(tick);
   }
 
   function setPaused(p) {
     if (S.paused === p) return;
     S.paused = p;
+    $("pause-btn").textContent = p ? "Resume" : "Pause";
     if (p) S.active.forEach(freezeBar);
     else S.active.forEach(startBar);
   }
@@ -273,8 +279,8 @@
     el.game.classList.add("flash-dmg");
   }
 
-  function openOverlay(node) { node.classList.add("show"); }
-  function closeOverlay(node) { node.classList.remove("show"); }
+  function openOverlay(node) { el.game.inert = true; node.classList.add("show"); node.querySelector("button").focus({preventScroll:true}); }
+  function closeOverlay(node) { node.classList.remove("show"); el.game.inert = false; }
 
   function startGame() {
     Object.assign(S, {
@@ -328,20 +334,25 @@
     return { letter, color, note };
   }
 
-  $("start-btn").addEventListener("click", startGame);
+  let wasPaused = false;
+  function dismissHelp() {
+    closeOverlay(el.briefing);
+    setPaused(wasPaused);
+  }
+  $("start-btn").addEventListener("click", () => S.running ? dismissHelp() : startGame());
   $("over-restart").addEventListener("click", startGame);
-  $("help-btn").addEventListener("click", () => { setPaused(true); openOverlay(el.briefing); });
+  $("help-btn").addEventListener("click", () => { wasPaused = S.paused; $("start-btn").textContent = "Back to shift"; setPaused(true); openOverlay(el.briefing); });
   $("pause-btn").addEventListener("click", () => {
     if (!S.running) return;
     setPaused(!S.paused);
-    $("pause-btn").textContent = S.paused ? "Resume" : "Pause";
+
     if (S.paused) toast("Paused.");
   });
 
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
       if (el.teach.classList.contains("show")) { closeOverlay(el.teach); setPaused(false); }
-      else if (el.briefing.classList.contains("show") && S.running) { closeOverlay(el.briefing); setPaused(false); }
+      else if (el.briefing.classList.contains("show") && S.running) { dismissHelp(); }
     }
   });
 
