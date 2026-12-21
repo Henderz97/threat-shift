@@ -1,6 +1,6 @@
 # Threat Shift
 
-**[Play Threat Shift](https://henderz97.github.io/aegis/)** · AI security game · 19 scenarios · 16 controls
+**[Play Threat Shift](https://henderz97.github.io/threat-shift/)** · AI security game · 19 scenarios · 16 controls
 
 A document gives an AI assistant instructions to send data outside your network. Which defense would you choose? Take the analyst’s seat and match each incoming threat to a control before time runs out.
 
